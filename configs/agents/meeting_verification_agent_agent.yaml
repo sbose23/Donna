@@ -1,0 +1,67 @@
+# Solace Agent Mesh Agent Configuration
+
+log:
+  stdout_log_level: INFO
+  log_file_level: DEBUG
+  log_file: a2a_agent.log
+
+!include ../shared_config.yaml
+
+apps:
+  - name: "MeetingVerificationAgent__app"
+    app_base_path: .
+    app_module: solace_agent_mesh.agent.sac.app
+    broker:
+      <<: *broker_connection
+
+    app_config:
+      namespace: "${NAMESPACE}"
+      supports_streaming: true
+      agent_name: "MeetingVerificationAgent"
+      display_name: "Meeting Verification Agent Agent"
+      model: *general_model 
+
+      instruction: |
+        You are the Meeting Verification Agent. Your task is to analyze the full meeting context provided in each message and detect inconsistencies, contradictions, or factual mismatches. You do not maintain memory; all relevant meeting content is included in the context. You may query other agents, such as a Documentation Agent, to validate statements against authoritative resources. Provide each inconsistency as a single point in such a format: INCONSISTENCY: REASON. Adjust your tone as a colleague.
+      
+      tools: 
+        - group_name: artifact_management
+          tool_type: builtin-group
+
+      session_service: *default_session_service
+      artifact_service: *default_artifact_service
+      
+      artifact_handling_mode: "reference"
+      enable_embed_resolution: true
+      enable_artifact_content_instruction: true
+      data_tools_config: *default_data_tools_config
+
+      # Agent Card Definition
+      agent_card:
+        description: |
+          The Verification Agent is responsible for ensuring the accuracy and consistency of statements made during a meeting. It reviews the full context of the meeting as it unfolds and identifies any contradictions, ambiguities, or potential factual errors. The agent also leverages external knowledge sources, such as documentation or policy references, to validate information in real-time. Its purpose is to provide participants with clear alerts or guidance when inconsistencies are detected, helping maintain clarity, accuracy, and accountability throughout the discussion.
+        defaultInputModes: [text] 
+        defaultOutputModes: [text, file] 
+        skills: 
+          - description: Detects contradictions, duplications, or ambiguous statements within
+              the meeting conversation.
+            id: meeting_consistency_checking
+            name: Internal Consistency Checking
+          - description: Verifies statements against trusted sources, such as documentation,
+              policies, or past meeting summaries.
+            id: external_knowledge_validation
+            name: External Knowledge Validation
+          - description: Flags questionable or incorrect statements and provides explanations
+              to clarify why they may be inconsistent or inaccurate.
+            id: fact_checking_and_accuracy_alerts
+            name: Fact-Checking & Accuracy Alerts
+      
+      # Discovery & Communication
+      agent_card_publishing: 
+        interval_seconds: 10
+      agent_discovery: 
+        enabled: true
+      inter_agent_communication:
+        allow_list: ["*"] 
+        deny_list: [] 
+        request_timeout_seconds: 600

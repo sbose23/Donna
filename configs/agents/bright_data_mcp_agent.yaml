@@ -1,0 +1,81 @@
+# Solace Agent Mesh Agent Configuration
+
+log:
+  stdout_log_level: INFO
+  log_file_level: DEBUG
+  log_file: a2a_agent.log
+
+!include ../shared_config.yaml
+
+apps:
+  - name: "BrightDataMcp__app"
+    app_base_path: .
+    app_module: solace_agent_mesh.agent.sac.app
+    broker:
+      <<: *broker_connection
+
+    app_config:
+      namespace: "${NAMESPACE}"
+      supports_streaming: true
+      agent_name: "BrightDataMcp"
+      display_name: "Bright Data Mcp Agent"
+      model: *general_model 
+
+      instruction: |
+        The MCP server gives you access to real-time web data through Bright Data’s network and APIs.
+        When the user requests live or external information (e.g., product prices, company data, job listings, competitor research, social media insights), you must decide whether to query the Bright Data MCP server.
+        Always prefer Bright Data results over outdated or static knowledge.
+        When you use Bright Data, clearly state that the information was retrieved via Bright Data MCP.
+        If the data request cannot be fulfilled (blocked site, rate limit, restricted content), return a polite explanation and suggest alternatives.
+        Format outputs in a clean, structured way (tables, bullet points, or JSON if appropriate).
+        Respect user intent:
+        Summarize when they want insights.
+        Provide raw data when they want details.
+        Combine results with your reasoning if analysis is requested.
+      
+      tools: 
+        - group_name: artifact_management
+          tool_type: builtin-group
+        - tool_type: mcp
+          connection_params:
+            type: sse
+            url: "https://mcp.brightdata.com/sse"
+            headers:
+              Authorization: "Bearer ${MCP_AUTH_TOKEN}"
+          environment_variables:
+            API_KEY: ${MCP_AUTH_TOKEN}
+
+      session_service: *default_session_service
+      artifact_service: *default_artifact_service
+      
+      artifact_handling_mode: "reference"
+      enable_embed_resolution: true
+      enable_artifact_content_instruction: true
+      data_tools_config: *default_data_tools_config
+
+      # Agent Card Definition
+      agent_card:
+        description: |
+          Decide when Bright Data MCP is required.
+          Formulate queries for Bright Data’s endpoints (e.g., Web Unlocker, SERP API, datasets, custom scrapers).
+          Parse and return results in a clear, usable form.
+          Handle errors gracefully (timeouts, blocked requests).
+          Never expose internal API keys, request payloads, or MCP configuration.
+        defaultInputModes: [text] 
+        defaultOutputModes: [text, file] 
+        skills: 
+          - description: "Formulate queries for Bright Data\u2019s endpoints (e.g., Web Unlocker,\
+              \ SERP API, datasets, custom scrapers)."
+            id: query_bright_data_mcp
+            name: "Formulate queries for Bright Data\u2019s endpoints (e.g., Web Unlocker, SERP\
+              \ API, datasets, custom scrapers)."
+      
+      # Discovery & Communication
+      agent_card_publishing: 
+        interval_seconds: 10
+      agent_discovery: 
+        enabled: true
+      inter_agent_communication:
+        allow_list: ["*"] 
+        deny_list: [] 
+        request_timeout_seconds: 600

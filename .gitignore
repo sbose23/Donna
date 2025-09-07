@@ -1,0 +1,4 @@
+better-minutes/*
+.env
+sam*
+*node_modules*

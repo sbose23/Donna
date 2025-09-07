@@ -1,0 +1,2 @@
+solace-agent-mesh~=1.0.9
+git+https://github.com/SolaceLabs/solace-agent-mesh-core-plugins@samv1.0#subdirectory=sam-rest-gateway
