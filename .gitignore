@@ -1,4 +1,4 @@
 better-minutes/*
 .env
-sam*
+sam.log*
 *node_modules*
